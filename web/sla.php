@@ -9,7 +9,7 @@ $supabase = new SupabaseClient($supabaseUrl, $supabaseKey);
 
 // Busca apenas as 3 colunas necessárias dos registros já concluídos
 // 1. Filtra no próprio Supabase apenas coletas a partir de 2025
-$concluidos = $supabase->buscarTodos(
+$concluidos = $supabase->buscarTodos(       // buscarTodos usa o DoWhile do SupabaseClient.php para puxar os dados
     'controle_lupeon',
     'select=evento,data_coleta,data_upload&status=eq.SUBIU&data_coleta=gte.2025-01-01'
 );
@@ -19,8 +19,11 @@ $totalGeralConcluido = 0;
 $somaGeralDias = 0;
 
 foreach ($concluidos as $linha) {
+
+// validação de erros
     if (empty($linha['data_coleta']) || empty($linha['data_upload'])) {
-        continue;
+        continue;   
+        // valida se tem campos vazios 
     }
 
     $dataColeta = new DateTimeImmutable($linha['data_coleta']);
@@ -28,15 +31,41 @@ foreach ($concluidos as $linha) {
 
     if ($dataColeta->format('Y') < '2025' || $dataUpload->format('Y') < '2025') {
         continue;
+        //valida se os anos são maiores de 2025, pois se forem menores, é erro
     }
 
     $dias = (int) $dataColeta->diff($dataUpload)->format('%r%a');
     if ($dias < 0) {
         continue;
+        // validação de erro humano (data de upload menor que a de coleta)
     }
 
     $evento = strtoupper(trim((string) ($linha['evento'] ?? 'SEM EVENTO')));
-    $tempoPorEvento[$evento][] = $dias;
+
+
+    /*
+    Visão gerada pela IA do array bidimensional, para fins de estudo
+ * ESTRUTURA EM MEMÓRIA DE $tempoPorEvento (Array Associativo Bidimensional):
+ * Equivalente em JS/TS a um objeto de listas: { "COLETA": [2, 5, 1], "ENTREGA": [3, 1] }
+ *
+ * 1ª Dimensão (Associativa -> Chave = Nome do Evento)
+ *  └── 2ª Dimensão (Indexada -> Lista de prazos em dias empilhados via [])
+ *
+ * $tempoPorEvento = [
+ *     'COLETA' => [
+ *         0 => 2,   // 1ª nota de COLETA levou 2 dias
+ *         1 => 5,   // 2ª nota de COLETA levou 5 dias
+ *         2 => 1,   // 3ª nota de COLETA levou 1 dia
+ *     ],
+ *     'ENTREGA' => [
+ *         0 => 3,   // 1ª nota de ENTREGA levou 3 dias
+ *         1 => 1,   // 2ª nota de ENTREGA levou 1 dia
+ *     ],
+ * ];
+ */
+    $tempoPorEvento[$evento][] = $dias; // cria o objeto com o nome do evento e os dias
+
+
 
     $totalGeralConcluido++;
     $somaGeralDias += $dias;
@@ -55,8 +84,10 @@ foreach ($tempoPorEvento as $evento => $tempos) {
 }
 
 // Ordena do evento com maior volume para o menor
+//fn($a, $b) => arrow function do php
 usort($metricas, fn($a, $b) => $b['totalConcluido'] <=> $a['totalConcluido']);
 
+//valida erro de divisão por 0
 $mediaGeral = $totalGeralConcluido > 0
     ? round($somaGeralDias / $totalGeralConcluido, 1)
     : 0;

@@ -1,19 +1,19 @@
 <?php
-session_start();
+session_start();        // Inicia uma sessão se visitante automaticamente
 require_once 'config.php';
 
 $erro = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $senhaDigitada = $_POST['senha'] ?? '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {        // Se receber método POST (quando a senha é enviada)
+    $senhaDigitada = $_POST['senha'] ?? '';         // protege contra envios de campos sem senha
 
-    if (hash_equals($senhaPainel, $senhaDigitada)) {
-        $_SESSION['autenticado'] = true;
-        header('Location: index.php');
+    if (hash_equals($senhaPainel, $senhaDigitada)) { // compara a senha digitada com a existente no config.php        
+        $_SESSION['autenticado'] = true;             // guarda o status de verificado no servidor
+        header('Location: index.php');               // envia para o index e o 'exit' garante que essa página pare de ser processada
         exit;
     }
 
-    $erro = 'Senha incorreta.';
+    $erro = 'Senha incorreta.';     // só se o if de hash não aceita 
 }
 ?>
 <!DOCTYPE html>

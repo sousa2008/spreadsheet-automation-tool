@@ -2,7 +2,7 @@
 require_once 'config.php';
 require_once 'SupabaseClient.php';
 
-$tituloPagina = 'Auditoria de Pendências — MA2';
+$tituloPagina = 'Auditoria de Pendências — MA2';    //herda para o header, o nome da pagina que queremos
 require_once 'header.php';
 
 $supabase = new SupabaseClient($supabaseUrl, $supabaseKey);
@@ -13,7 +13,7 @@ $pendentesBrutos = $supabase->buscar(
     'select=*&status=neq.SUBIU&order=data_coleta.asc&limit=500'
 );
 
-$hoje = new DateTimeImmutable('today');
+$hoje = new DateTimeImmutable('today'); //função para puxar data de hoje de forma mais confiavel
 $listaAuditada = [];
 $totalCritico = 0; // >= 30 dias
 $totalAtencao = 0; // 15 a 29 dias
@@ -21,12 +21,19 @@ $totalNormal  = 0; // < 15 dias
 
 foreach ($pendentesBrutos as $linha) {
     if (!is_array($linha) || empty($linha['data_coleta'])) {
-        continue;
+        continue;       // valida se é um arraya valido e se tem data de coleta valida
     }
 
     $dataColeta = new DateTimeImmutable($linha['data_coleta']);
+
+    //linha principal da regra de negócio
+    // $dataColeta->diff($hoje) calcula o intervalo exato entre a coleta e hoje, devolvendo um objeto DateInterval
+    // ->format('%r%a') extrai a diferença total em dias (%a) precedida pelo sinal (%r, que coloca - caso $dataColeta esteja no futuro)
+    // max(0, (int) ...) converte o resultado para número inteiro e trava o mínimo em 0 — se houver alguma coleta agendada para amanhã, exibe 0 dias em vez de -1 dias
     $diasAtraso = max(0, (int) $dataColeta->diff($hoje)->format('%r%a'));
 
+
+        // aqui ocorre a validação do que é critico, atenção e suas classes css
     if ($diasAtraso >= 30) {
         $nivel = 'CRÍTICO';
         $classeBadge = 'badge-critico';
@@ -41,6 +48,7 @@ foreach ($pendentesBrutos as $linha) {
         $totalNormal++;
     }
 
+    //montagem da linha
     $linha['dias_atraso'] = $diasAtraso;
     $linha['nivel'] = $nivel;
     $linha['classe_badge'] = $classeBadge;
@@ -120,7 +128,7 @@ foreach ($pendentesBrutos as $linha) {
                     </td>
                 </tr>
             <?php else: ?>
-                <?php foreach ($listaAuditada as $item): ?>
+                <?php foreach ($listaAuditada as $item): /*Monta linha por linha */?>
                     <tr>
                         <td><span class="badge <?= $item['classe_badge'] ?>"><?= $item['nivel'] ?></span></td>
                         <td><strong><?= $item['dias_atraso'] ?> dias</strong></td>

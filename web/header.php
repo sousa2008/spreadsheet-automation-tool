@@ -1,10 +1,11 @@
 <?php
+//DRY (Don't Repeat Yourself) - Cria o header uma vez para usar em diversas telas
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    session_start();        // só chama a sessão se não houver sessão aberta
 }
 
 if (empty($_SESSION['autenticado'])) {
-    header('Location: login.php');
+    header('Location: login.php');          // se a sessão não tiver autenticada, joga para tela de login
     exit;
 }
 ?>
@@ -14,7 +15,7 @@ if (empty($_SESSION['autenticado'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($tituloPagina ?? 'Controle Lupeon — MA2') ?></title>
+    <title><?= htmlspecialchars($tituloPagina ?? 'Controle Lupeon — MA2') /*torna o nome variavel dependendo da pagina*/?></title>   
     <style>
         :root {
             --bg: #0f172a;

@@ -1,12 +1,14 @@
 <?php
+//carrega as dependencias
 require_once 'config.php';
 require_once 'SupabaseClient.php';
 require_once 'header.php';
 
-
+// get para exibir na aba de pesquisa e compartilhar filtros. Ex: index.php?busca=123&status=SUBIU&pagina=2
 $busca = trim($_GET['busca'] ?? '');
 $status = trim($_GET['status'] ?? '');
 
+// variaveis de funcionamento da paginação 
 $porPagina = 100;
 $pagina = max(1, (int) ($_GET['pagina'] ?? 1));
 $offset = ($pagina - 1) * $porPagina;
@@ -19,11 +21,11 @@ $filtros = [
 ];
 
 if ($status !== '') {
-    $filtros[] = 'status=eq.' . rawurlencode($status);
+    $filtros[] = 'status=eq.' . rawurlencode($status);  //garante a ulr funciondo caso status não seja vazio
 }
 
 if ($busca !== '') {
-    $buscaLimpa = preg_replace('/[^a-zA-Z0-9-]/', '', $busca);
+    $buscaLimpa = preg_replace('/[^a-zA-Z0-9-]/', '', $busca);      // regex para filtrar caracteres permitos no postegre
     $filtros[] = "or=(dt.eq.{$buscaLimpa},nf.eq.{$buscaLimpa})";
 }
 
@@ -122,14 +124,14 @@ $dados = $supabase->buscar('controle_lupeon', implode('&', $filtros));
                     </tr>
                 </thead>
                 <tbody>
-                    <?php if (empty($dados)): ?>
+                    <?php if (empty($dados)): /*Bloco que só aparece caso não haja registros*/?>
                         <tr>
                             <td colspan="6" style="text-align: center; color: var(--muted); padding: 2rem;">
                                 Nenhum registro encontrado para esse filtro.
                             </td>
                         </tr>
                     <?php else: ?>
-                        <?php foreach ($dados as $linha): ?>
+                        <?php foreach ($dados as $linha): /*Para cada linha do sql, cria a linha da tabela*/ ?>
                             <?php
                                 $statusAtual = (string) ($linha['status'] ?? '');
                                 $classeBadge = match ($statusAtual) {
@@ -153,6 +155,7 @@ $dados = $supabase->buscar('controle_lupeon', implode('&', $filtros));
             </table>
         </div>
         <?php
+            // Variaveis para não quebrar o filtro ao fazer a pagoinação
             $queryAnterior = http_build_query(['busca' => $busca, 'status' => $status, 'pagina' => $pagina - 1]);
             $queryProxima  = http_build_query(['busca' => $busca, 'status' => $status, 'pagina' => $pagina + 1]);
         ?>
