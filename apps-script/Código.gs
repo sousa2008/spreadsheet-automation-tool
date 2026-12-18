@@ -8,24 +8,38 @@ const apiKey = propriedades.getProperty('SUPABASE_KEY');
 
 function onOpen() {
   const ui = SpreadsheetApp.getUi();
+
+  const menuAutomacoes = ui.createMenu('🤖 Automações (n8n)')
+    .addItem('🛜 Extrair CSVs (n8n)', 'acionarN8N')
+    .addItem('📥 Baixar Comprovantes (B2C)', 'acionarB2C')
+    .addSeparator()
+    .addItem('🤖 Buscar Canhotos (One Network)', 'acionarOneNetwork')
+    .addSeparator()
+    .addItem('📋 Central de Logs (n8n)', 'verCentralLogs')
+
+  const menuConferencia = ui.createMenu('🔍 Conferência e Auditoria')
+    .addItem('🕒 Conferir NFs sem Upload', 'pendentes')
+    .addItem('❌ Conferir Pendências', 'executarAuditoriaPlanilha')
+    .addItem('📉 Análise SLA', 'executarAnaliseSLA');
+
+  const menuMetricas = ui.createMenu('📊 Métricas e Painel')
+    .addItem('📊 Conferir Uploads de Hoje', 'uploadsDeHoje')
+    .addItem('📅 Dia com Mais Uploads', 'maisUploads')
+    .addSeparator()
+    .addItem('📗 Abrir Dashboard Web', 'abrirSite');
+
   ui.createMenu('⚙️ Sistema LUPEON')
-    .addItem('❗ NAVEGAÇÃO: ', 'titulo')
+    .addItem('📝 Adicionar Registros', 'abrirExplicacao')
+    .addSeparator()
+    .addSubMenu(menuAutomacoes)
+    .addSubMenu(menuConferencia)
+    .addSubMenu(menuMetricas)
+    .addSeparator()
     .addItem('⬆️ Voltar para o Topo', 'voltarParaTopo')
     .addItem('⬇️ Ir para Última Linha', 'ultimaLinha')
-    .addSeparator()
-    .addItem('❗ TRIAGEM: ', 'titulo')
-    .addItem('🕒 Conferir NFs sem Upload', 'pendentes')
-    .addItem('📅 Conferir dia com mais upload', 'maisUploads')
-    .addItem('📊 Conferir uploads de hoje', 'uploadsDeHoje')
-    .addItem('❌ Conferir pendencias','executarAuditoriaPlanilha')
-    .addItem('📉 Análise SLA','executarAnaliseSLA')
-    .addItem('📗 Conferir Dashboard', 'abrirSite')
-    .addSeparator()
-    .addItem("❗ REGISTRAR: ", 'titulo')
-    .addItem('📝 Adicionar Registros', 'abrirExplicacao')
-    .addItem('🛜 Acionar n8n','acionarN8N')
     .addToUi();
 }
+
 
 function titulo() {
   SpreadsheetApp.getUi().alert("Isso é apenas o título da seção.")
@@ -405,14 +419,13 @@ function processarDadosColados(id, dados, nfsE) {
       if (!dt || !isNumeroValido(dt, 6, 9)) continue;
 
       // 2. EXTRAI OS EXTRA FRETES DIRETO DA MESMA LINHA
-      // (Ignoramos o índice 23 que é o CIOT)
       const listaDeNfs = [
-        colunas[24], // DESCARGA
-        colunas[25], // REENTREGA
-        colunas[26], // RETORNO
-        colunas[27], // ESTADIA
-        colunas[28], // DESLOCAMENTO VAZIO
-        colunas[29]  // VALE-PEDÁGIO
+        colunas[23], // DESCARGA
+        colunas[24], // REENTREGA
+        colunas[25], // RETORNO
+        colunas[26], // ESTADIA
+        colunas[27], // DESLOCAMENTO VAZIO
+        colunas[28]  // VALE-PEDÁGIO
       ];
       
       for (let j = 0; j < listaDeNfs.length; j++) {
@@ -703,15 +716,15 @@ function isNFValida(nf) {
 
 
 function acionarN8N() {
-  // URL fixa + caminho do Webhook do n8n
   const url = "https://justly-obsession-parched.ngrok-free.dev/webhook/656d750b-f027-4ab6-85cd-bfd2a2282013";
+  const tokenN8n = propriedades.getProperty('N8N_TOKEN');
   
   const opcoes = {
     "method": "post",
     "contentType": "application/json",
     "headers": {
-      // Evita a tela de aviso gratuita do ngrok na primeira requisição
-      "ngrok-skip-browser-warning": "true" 
+      "ngrok-skip-browser-warning": "true",
+      "SEU_HEADER_NO_N8N": tokenN8n
     },
     "payload": JSON.stringify({
       "origem": "Google Sheets",
@@ -726,8 +739,8 @@ function acionarN8N() {
     if (resposta.getResponseCode() === 200) {
       const dados = JSON.parse(resposta.getContentText());
       SpreadsheetApp.getUi().alert("Processo concluído:\n\n" + dados.mensagem);
-    }else {
-      SpreadsheetApp.getUi().alert("Erro no n8n: " + resposta.getContentText());
+    } else {
+      SpreadsheetApp.getUi().alert("Erro no n8n (" + resposta.getResponseCode() + "): " + resposta.getContentText());
     }
   } catch (erro) {
     SpreadsheetApp.getUi().alert("Não foi possível conectar. Verifique se o n8n está aberto.");
@@ -744,3 +757,451 @@ function abrirSite() {
   
   SpreadsheetApp.getUi().showModalDialog(html, 'Abrindo site...');
 }
+
+function acionarB2C() {
+  const html = HtmlService.createHtmlOutput(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <base target="_top">
+        <style>
+          body { font-family: Arial, sans-serif; padding: 14px; color: #202124; margin: 0; }
+          h3 { margin: 0 0 6px 0; font-size: 15px; color: #1a73e8; }
+          p { margin: 0 0 12px 0; font-size: 12px; color: #5f6368; }
+          .opcao { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #dadce0; border-radius: 6px; margin-bottom: 8px; cursor: pointer; font-size: 13px; }
+          .opcao:hover { background: #f8f9fa; }
+          .badge { margin-left: auto; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+          .b-novo { background: #e8f0fe; color: #1967d2; }
+          .b-nlib { background: #fce8e6; color: #c5221f; }
+          .acoes { display: flex; justify-content: flex-end; margin-top: 14px; }
+          button { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; background: #1a73e8; color: #fff; }
+          button:disabled { background: #9aa0a6; cursor: not-allowed; }
+        </style>
+      </head>
+      <body>
+        <h3>Baixar Comprovantes (B2C)</h3>
+        <p>Marque quais status da Coluna I deseja consultar:</p>
+
+        <label class="opcao">
+          <input type="checkbox" name="status" value="EM_BRANCO" checked>
+          <span>Em branco (Novos)</span>
+          <span class="badge b-novo">Sem status</span>
+        </label>
+
+        <label class="opcao">
+          <input type="checkbox" name="status" value="NAO_LIBERADO" checked>
+          <span>NÃO LIBERADO</span>
+          <span class="badge b-nlib">Aguard. recibo</span>
+        </label>
+
+        <div class="acoes">
+          <button type="button" id="btnIniciar" onclick="enviar()">Iniciar Busca</button>
+        </div>
+
+        <script>
+          function enviar() {
+            const selecionados = Array.from(document.querySelectorAll('input[name="status"]:checked')).map(cb => cb.value);
+            if (selecionados.length === 0) {
+              alert('Selecione pelo menos uma opção.');
+              return;
+            }
+            const btn = document.getElementById('btnIniciar');
+            btn.disabled = true;
+            btn.textContent = 'Iniciando...';
+
+            google.script.run
+              .withSuccessHandler(() => google.script.host.close())
+              .withFailureHandler((err) => {
+                alert('Erro ao iniciar: ' + err.message);
+                btn.disabled = false;
+                btn.textContent = 'Iniciar Busca';
+              })
+              .executarBuscaB2C(selecionados);
+          }
+        </script>
+      </body>
+    </html>
+  `)
+  .setWidth(370)
+  .setHeight(245);
+
+  SpreadsheetApp.getUi().showModalDialog(html, '📥 Robô B2C');
+}
+
+function executarBuscaB2C(statusFiltro) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const url = "https://justly-obsession-parched.ngrok-free.dev/webhook/baixar-comprovantes-b2c";
+  const tokenN8n = propriedades.getProperty('N8N_TOKEN');
+
+  const MAPA_STATUS_B2C = {
+    'EM_BRANCO': '',
+    'NAO_LIBERADO': 'NÃO LIBERADO'
+  };
+
+  const filtrosBrutos = Array.isArray(statusFiltro) && statusFiltro.length > 0
+    ? statusFiltro
+    : ['EM_BRANCO', 'NAO_LIBERADO'];
+
+  const filtros = filtrosBrutos.map(f =>
+    Object.prototype.hasOwnProperty.call(MAPA_STATUS_B2C, f) ? MAPA_STATUS_B2C[f] : f
+  );
+
+  ss.toast(
+    "Consulta B2C iniciada em segundo plano (" + filtrosBrutos.join(", ") + "). Consulte depois em 'Central de Logs (n8n)'.",
+    "📥 B2C Iniciado",
+    8
+  );
+
+  const opcoes = {
+    "method": "post",
+    "contentType": "application/json",
+    "headers": {
+      "ngrok-skip-browser-warning": "true",
+      "SEU_HEADER_NO_N8N": tokenN8n
+    },
+    "payload": JSON.stringify({
+      "origem": "Google Sheets - B2C",
+      "statusFiltro": filtros,
+      "data": new Date().toISOString()
+    }),
+    "muteHttpExceptions": true
+  };
+
+  try {
+    const resposta = UrlFetchApp.fetch(url, opcoes);
+    if (resposta.getResponseCode() !== 200) {
+      SpreadsheetApp.getUi().alert("Erro no n8n (" + resposta.getResponseCode() + "): " + resposta.getContentText());
+    }
+  } catch (erro) {
+    ss.toast("Erro ao disparar o n8n. Verifique se o n8n e o ngrok estão abertos.", "⚠️ Atenção", 8);
+  }
+}
+
+
+function acionarOneNetwork() {
+  const html = HtmlService.createHtmlOutput(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <base target="_top">
+        <style>
+          body { font-family: Arial, sans-serif; padding: 14px; color: #202124; margin: 0; }
+          h3 { margin: 0 0 6px 0; font-size: 15px; color: #1a73e8; }
+          p { margin: 0 0 12px 0; font-size: 12px; color: #5f6368; }
+          .opcao { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #dadce0; border-radius: 6px; margin-bottom: 8px; cursor: pointer; font-size: 13px; }
+          .opcao:hover { background: #f8f9fa; }
+          .badge { margin-left: auto; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+          .b-csv { background: #e6f4ea; color: #137333; }
+          .b-falta { background: #fef7e0; color: #b06000; }
+          .b-nlib { background: #fce8e6; color: #c5221f; }
+          .b-novo { background: #e8f0fe; color: #1967d2; }
+          .acoes { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+          button { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; }
+          .btn-sec { background: #f1f3f4; color: #3c4043; }
+          .btn-pri { background: #1a73e8; color: #fff; }
+          .btn-pri:disabled { background: #9aa0a6; cursor: not-allowed; }
+        </style>
+      </head>
+      <body>
+        <h3>Buscar Canhotos (One Network)</h3>
+        <p>Marque quais status da Coluna I deseja consultar:</p>
+
+        <label class="opcao">
+          <input type="checkbox" name="status" value="JA_TEM_CSV_E_NF" checked>
+          <span>JÁ TEM CSV E NF</span>
+          <span class="badge b-csv">Prioritário</span>
+        </label>
+
+        <label class="opcao">
+          <input type="checkbox" name="status" value="FALTA_ARQUIVO" checked>
+          <span>FALTA ARQUIVO</span>
+          <span class="badge b-falta">Pendentes</span>
+        </label>
+
+        <label class="opcao">
+          <input type="checkbox" name="status" value="NAO_LIBERADO" checked>
+          <span>NÃO LIBERADO</span>
+          <span class="badge b-nlib">Bloqueados</span>
+        </label>
+
+        <label class="opcao">
+          <input type="checkbox" name="status" value="EM_BRANCO">
+          <span>Em branco (Novos)</span>
+          <span class="badge b-novo">Sem status</span>
+        </label>
+
+        <div class="acoes">
+          <button type="button" class="btn-sec" onclick="marcarTodos()">Marcar todos</button>
+          <button type="button" class="btn-pri" id="btnIniciar" onclick="enviar()">Iniciar Busca</button>
+        </div>
+
+        <script>
+          function marcarTodos() {
+            document.querySelectorAll('input[name="status"]').forEach(cb => cb.checked = true);
+          }
+
+          function enviar() {
+            const selecionados = Array.from(document.querySelectorAll('input[name="status"]:checked')).map(cb => cb.value);
+            if (selecionados.length === 0) {
+              alert('Selecione pelo menos uma opção.');
+              return;
+            }
+            const btn = document.getElementById('btnIniciar');
+            btn.disabled = true;
+            btn.textContent = 'Iniciando...';
+
+            google.script.run.executarBuscaOneNetwork(selecionados);
+            setTimeout(() => google.script.host.close(), 350);
+          }
+        </script>
+      </body>
+    </html>
+  `)
+  .setWidth(370)
+  .setHeight(325);
+
+  SpreadsheetApp.getUi().showModalDialog(html, '🤖 Robô One Network');
+}
+
+function executarBuscaOneNetwork(statusFiltro) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const url = "https://justly-obsession-parched.ngrok-free.dev/webhook/buscar-canhotos-onenetwork";
+  const props = typeof propriedades !== 'undefined' ? propriedades : PropertiesService.getScriptProperties();
+  const tokenN8n = props.getProperty('N8N_TOKEN');
+  const MAPA_STATUS = {
+    'JA_TEM_CSV_E_NF': 'JÁ TEM CSV E NF',
+    'FALTA_ARQUIVO': 'FALTA ARQUIVO',
+    'NAO_LIBERADO': 'NÃO LIBERADO',
+    'EM_BRANCO': ''
+  };
+
+  const filtrosBrutos = Array.isArray(statusFiltro) && statusFiltro.length > 0
+    ? statusFiltro
+    : ['JA_TEM_CSV_E_NF', 'FALTA_ARQUIVO', 'NAO_LIBERADO'];
+
+  // Converte os códigos do HTML para os textos exatos da Coluna I
+  const filtros = filtrosBrutos.map(f =>
+    Object.prototype.hasOwnProperty.call(MAPA_STATUS, f) ? MAPA_STATUS[f] : f
+  );
+
+
+  ss.toast(
+    "Robô rodando em segundo plano (" + filtrosBrutos.join(", ") + "). Você pode continuar mexendo na planilha normalmente.",
+    "🤖 One Network Iniciado",
+    8
+  );
+
+  const opcoes = {
+    "method": "post",
+    "contentType": "application/json",
+    "headers": {
+      "ngrok-skip-browser-warning": "true",
+      "SEU_HEADER_NO_N8N": tokenN8n // use exatamente o mesmo nome de header do acionarB2C()
+    },
+    "payload": JSON.stringify({
+      "origem": "Google Sheets - One Network",
+      "statusFiltro": filtros,
+      "data": new Date().toISOString()
+    }),
+    "muteHttpExceptions": true
+  };
+
+  try {
+    const resposta = UrlFetchApp.fetch(url, opcoes);
+    if (resposta.getResponseCode() === 200) {
+      ss.toast("Busca iniciada! Acompanhe depois em 'Central de Logs (n8n)'.", "🤖 One Network", 6);
+    } else {
+      SpreadsheetApp.getUi().alert("Erro no n8n (" + resposta.getResponseCode() + "): " + resposta.getContentText());
+    }
+  } catch (erro) {
+    ss.toast("Erro ao disparar o n8n. Verifique se o n8n e o ngrok estão abertos.", "⚠️ Atenção", 8);
+  }
+}
+
+function verCentralLogs() {
+  const abaLog = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("LOGS_N8N");
+  if (!abaLog || abaLog.getLastRow() < 2) {
+    SpreadsheetApp.getUi().alert("Ainda não há execuções registradas na aba LOGS_N8N.");
+    return;
+  }
+
+  const ultimaLinha = abaLog.getLastRow();
+  const linhaInicio = Math.max(2, ultimaLinha - 29); // últimas 30 execuções
+  const qtdLinhas = ultimaLinha - linhaInicio + 1;
+
+  const linhas = abaLog.getRange(linhaInicio, 1, qtdLinhas, 6).getDisplayValues().reverse();
+  const logs = linhas.map(l => ({
+    dataHora: l[0],
+    fluxo: l[1],
+    status: l[2],
+    filtros: l[3],
+    resumoCurto: l[4],
+    relatorio: l[5]
+  }));
+
+  const jsonSeguro = JSON.stringify(logs)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+
+  const html = HtmlService.createHtmlOutput(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <base target="_top">
+        <style>
+          body { font-family: Arial, sans-serif; padding: 14px; margin: 0; color: #202124; }
+          .barra { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+          select { padding: 6px 8px; border: 1px solid #dadce0; border-radius: 6px; font-size: 13px; }
+          label { font-size: 12px; color: #3c4043; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+          .meta { font-size: 12px; color: #5f6368; background: #f1f3f4; padding: 10px; border-radius: 6px; margin-bottom: 10px; line-height: 1.5; }
+          .badge { display: inline-block; font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-right: 6px; }
+          .b-ok { background: #e6f4ea; color: #137333; }
+          .b-alerta { background: #fef7e0; color: #b06000; }
+          .b-erro { background: #fce8e6; color: #c5221f; }
+          .b-vazio { background: #e8f0fe; color: #1967d2; }
+          pre { white-space: pre-wrap; font-family: Arial, sans-serif; font-size: 13px; line-height: 1.5; margin: 0; }
+        </style>
+      </head>
+      <body>
+        <div class="barra">
+          <select id="selFluxo" onchange="atualizarLista()">
+            <option value="TODOS">Todos os fluxos</option>
+            <option value="B2C">B2C</option>
+            <option value="ONE NETWORK">ONE NETWORK</option>
+          </select>
+          <label><input type="checkbox" id="chkAlerta" onchange="atualizarLista()"> Só alertas/erros</label>
+          <select id="selExecucao" style="flex:1; min-width:200px;" onchange="mostrarDetalhe()"></select>
+        </div>
+
+        <div id="metaBox" class="meta"></div>
+        <pre id="relatorioBox"></pre>
+
+        <script>
+          const LOGS = ${jsonSeguro};
+          let filtrados = [];
+
+          function classeStatus(st) {
+            const s = (st || '').toUpperCase();
+            if (s.includes('ERRO') && !s.includes('ALERTA')) return 'b-erro';
+            if (s.includes('ALERTA')) return 'b-alerta';
+            if (s.includes('SEM PEND')) return 'b-vazio';
+            return 'b-ok';
+          }
+
+          function atualizarLista() {
+            const fluxo = document.getElementById('selFluxo').value;
+            const soAlerta = document.getElementById('chkAlerta').checked;
+
+            filtrados = LOGS.filter(item => {
+              if (fluxo !== 'TODOS' && item.fluxo.toUpperCase() !== fluxo) return false;
+              if (soAlerta) {
+                const st = (item.status || '').toUpperCase();
+                if (!st.includes('ALERTA') && !st.includes('ERRO')) return false;
+              }
+              return true;
+            });
+
+            const sel = document.getElementById('selExecucao');
+            sel.innerHTML = '';
+
+            if (filtrados.length === 0) {
+              document.getElementById('metaBox').textContent = 'Nenhuma execução encontrada para esse filtro.';
+              document.getElementById('relatorioBox').textContent = '';
+              return;
+            }
+
+            filtrados.forEach((item, idx) => {
+              const opt = document.createElement('option');
+              opt.value = idx;
+              opt.textContent = item.dataHora + ' — ' + item.fluxo + ' (' + (item.resumoCurto || item.status) + ')';
+              sel.appendChild(opt);
+            });
+
+            mostrarDetalhe();
+          }
+
+          function mostrarDetalhe() {
+            const idx = Number(document.getElementById('selExecucao').value || 0);
+            const item = filtrados[idx];
+            if (!item) return;
+
+            const meta = document.getElementById('metaBox');
+            meta.innerHTML = '';
+
+            const badge = document.createElement('span');
+            badge.className = 'badge ' + classeStatus(item.status);
+            badge.textContent = item.status || 'LOG';
+            meta.appendChild(badge);
+
+            const info = document.createElement('span');
+            info.textContent = item.fluxo + ' • ' + item.dataHora + ' | Filtros: ' + (item.filtros || '-');
+            meta.appendChild(info);
+
+            if (item.resumoCurto) {
+              const res = document.createElement('div');
+              res.style.marginTop = '4px';
+              res.textContent = 'Resumo: ' + item.resumoCurto;
+              meta.appendChild(res);
+            }
+
+            document.getElementById('relatorioBox').textContent = item.relatorio || '(sem detalhes)';
+          }
+
+          atualizarLista();
+        </script>
+      </body>
+    </html>
+  `)
+  .setWidth(640)
+  .setHeight(500);
+
+  SpreadsheetApp.getUi().showModalDialog(html, '📋 Central de Logs — n8n');
+}
+
+
+
+function atualizarStatusNotasLiberadas(notasLiberadas) {
+  if (!Array.isArray(notasLiberadas) || notasLiberadas.length === 0) {
+    return [];
+  }
+
+  const setNotas = new Set(
+    notasLiberadas.map(nf => String(nf).trim().replace(/^0+/, ''))  //Set para não permitir repetições e guarda todas elas para serem usadas
+  );
+
+  const abaArquivo = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("ARQUIVO");
+  const ultimaLinha = abaArquivo.getLastRow();
+  if (ultimaLinha < 3) return [];
+
+  // Lê colunas D (4) até J (10) a partir da linha 3:
+  // [DT, NF, EVENTO, DATA COLETA, UPLOAD, STATUS, OBSERVAÇÃO]
+  const dados = abaArquivo.getRange(3, 4, ultimaLinha - 2, 7).getValues();    //Pega os dados
+  const atualizadas = [];
+
+  for (let i = 0; i < dados.length; i++) {
+    const nfPlanilha = String(dados[i][1] || '').trim().replace(/^0+/, '');     //Pega os dados da planilha, linha por linha
+    const eventoPlanilha = String(dados[i][2] || '').trim().toUpperCase();
+    const statusAtual = String(dados[i][5] || '').trim().toUpperCase();
+    const obsAtual = String(dados[i][6] || '').trim().toUpperCase();
+
+    if (!nfPlanilha || !setNotas.has(nfPlanilha)) continue;
+    if (eventoPlanilha === "FRETE") continue;
+
+    // Só altera se ainda estiver pendente (vazio ou NÃO LIBERADO)
+    if (statusAtual === "" || statusAtual === "NÃO LIBERADO") {
+      const linhaReal = i + 3;
+      abaArquivo.getRange(linhaReal, 9).setValue("OC PRONTO PARA SUBIR");
+
+      // Limpa a coluna J (OBSERVAÇÃO) apenas se contiver literalmente "NÃO LIBERADO"
+      if (obsAtual === "NÃO LIBERADO" || obsAtual === "NAO LIBERADO") {
+        abaArquivo.getRange(linhaReal, 10).clearContent();
+      }
+
+      atualizadas.push(nfPlanilha);
+    }
+  }
+
+  return atualizadas;
+}
+
