@@ -3,53 +3,233 @@
 <head>
   <base target="_top">
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NFs desta DT — LUPEON</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
+      color-scheme: light;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --muted: #475569;
+      --muted-soft: #64748b;
+      --accent: #15803d;
+      --accent-strong: #166534;
+      --accent-pressed: #14532d;
+      --accent-tint: #f0fdf4;
+      --accent-border: #bbf7d0;
+      --accent-ink: #166534;
+
+      --radius: 10px;
+      --radius-sm: 6px;
+
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 18px;
+
+    html {
+      height: auto;
+      scrollbar-color: var(--border-strong) var(--surface);
+      scrollbar-width: thin;
     }
-    h2 { font-size: 1.1rem; margin-bottom: 14px; }
-    #results { display: flex; flex-direction: column; gap: 10px; }
+
+    html::-webkit-scrollbar { width: 10px; }
+    html::-webkit-scrollbar-track { background: var(--surface); }
+    html::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border: 3px solid var(--surface);
+      border-radius: 999px;
+    }
+    html::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    body {
+      height: auto;
+      font-family: var(--font-ui);
+      font-size: 16px;
+      background-color: var(--surface);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      caret-color: var(--accent);
+      accent-color: var(--accent);
+    }
+
+    ::selection { background: #dcfce7; color: var(--text); }
+
+    .page {
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      color: var(--text);
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+      text-wrap: balance;
+      padding-bottom: 13px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    #results {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Estado vazio: só aparece se a lista continuar sem cartões após a montagem */
+    #results:empty::before {
+      content: "Nenhuma NF encontrada para esta DT.";
+      display: block;
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.875rem;
+      background: var(--surface-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      animation: empty-in 0.18s ease 0.3s both;
+    }
+
+    @keyframes empty-in {
+      from { opacity: 0; transform: translateY(-2px); }
+      to { opacity: 1; transform: none; }
+    }
+
     .nf-card {
-      background: var(--surface);
+      flex: none;
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius);
       padding: 12px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 14px;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
     }
-    .nf-info { display: flex; flex-direction: column; gap: 2px; }
-    .nf-numero { font-weight: 700; font-size: 0.98rem; }
-    .nf-evento { color: var(--muted); font-size: 0.8rem; }
+
+    .nf-card:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .nf-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .nf-numero {
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9375rem;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .nf-evento {
+      color: var(--muted);
+      font-size: 0.8125rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
     .btn-link {
-      padding: 8px 14px;
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 6px;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 0 14px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid #94a3b8;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
       font-weight: 600;
-      font-size: 0.85rem;
+      font-size: 0.8125rem;
+      letter-spacing: -0.005em;
+      line-height: 1.2;
       cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.1s ease;
     }
-    .btn-link:hover { background: var(--primary-hover); }
+
+    .btn-link:hover {
+      background: var(--accent-tint);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-link:active {
+      background: #dcfce7;
+      border-color: var(--accent-strong);
+      color: var(--accent-pressed);
+      transform: translateY(1px);
+    }
+
+    .btn-link:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-link:disabled {
+      cursor: progress;
+      background: var(--surface-hover);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .btn-link:disabled::before {
+      content: "";
+      flex: none;
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(71, 85, 105, 0.25);
+      border-top-color: var(--muted);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 420px) {
+      body { padding: 20px; }
+      h1 { font-size: 1.0625rem; }
+      .nf-card { padding: 12px; gap: 10px; }
+      .btn-link { padding: 0 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nf-card, .btn-link { transition: none; }
+      .btn-link:active { transform: none; }
+      .btn-link:disabled::before { animation: none; }
+      #results:empty::before { animation: none; }
+    }
   </style>
 </head>
 <body>
-  <h2>NFs encontradas para esta DT</h2>
-  <div id="results"></div>
+  <main class="page">
+    <h1>NFs encontradas para esta DT</h1>
+    <div id="results"></div>
+  </main>
   <input type="hidden" id="dadosServidor" value='<?= dadosInjetados ?>'>
 
   <script>
