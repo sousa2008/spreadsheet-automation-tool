@@ -34,7 +34,7 @@ A pasta `web/` concentra exclusivamente a aplicação PHP que vai para o servido
 * **`config.php` (Local — ignorado pelo Git):** Armazena as credenciais locais para desenvolvimento no XAMPP. Nunca deve ser enviado ao GitHub.
 * **`config.example.php` (Versionado no GitHub):** Molde público que lê as variáveis de ambiente do servidor (`getenv()` / `$_ENV`) e serve de base para o container Docker gerar o `config.php` em produção.
 * **`SupabaseClient.php`:** Cliente HTTP orientado a objetos construído com a extensão nativa **`cURL`** do PHP. Centraliza os cabeçalhos de autenticação (`apikey` e `Authorization: Bearer`), aplica filtros de consulta na API REST do Supabase e implementa a paginação automática em lotes (`buscarTodos`) para contornar o limite padrão de linhas por requisição da API.
-* **`header.php`:** Cabeçalho modularizado incluído no topo de todas as páginas internas. Contém a barra de navegação entre módulos, o carregamento de estilos (Pico.css / CSS customizado em tema escuro) e a trava de verificação de sessão antes de qualquer saída HTML.
+* **`header.php`:** Cabeçalho modularizado incluído no topo de todas as páginas internas. Contém a barra de navegação entre módulos, todo o CSS inline do painel (tema claro operacional) e a trava de verificação de sessão antes de qualquer saída HTML.
 
 ### Autenticação e Controle de Acesso
 * **`login.php`:** Formulário de autenticação que compara a senha enviada via `POST` contra `PAINEL_SENHA` utilizando `hash_equals()` (proteção contra ataques de temporização) e grava `$_SESSION['autenticado'] = true`.
